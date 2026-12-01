@@ -1,3 +1,4 @@
+import { loadTypeScriptCompilerApi } from 'storybook/internal/common';
 import { logger } from 'storybook/internal/node-logger';
 import { parseDefaultImports, parseLocalBindings } from 'storybook/internal/oxc-parser';
 
@@ -25,6 +26,7 @@ export async function vueComponentMeta(
   const filter = createFilter(include, exclude);
 
   const checker = await createVueComponentMetaChecker(tsconfigPath);
+  const typescript = await loadTypeScriptCompilerApi(() => import('typescript'));
 
   /** Docgen last emitted per module id, so a hot update can tell a docs-relevant edit from a template/style one. */
   const emittedMeta = new Map<string, string>();
@@ -66,7 +68,7 @@ export async function vueComponentMeta(
         }
 
         try {
-          const metaSources = await collectComponentMetaSources(checker, id);
+          const metaSources = await collectComponentMetaSources(checker, id, typescript);
           emittedMeta.set(id, JSON.stringify(metaSources));
 
           // if there is no component meta, return undefined
@@ -134,7 +136,9 @@ export async function vueComponentMeta(
 
       try {
         for (const id of dependentIds) {
-          const nextMeta = JSON.stringify(await collectComponentMetaSources(checker, id));
+          const nextMeta = JSON.stringify(
+            await collectComponentMetaSources(checker, id, typescript)
+          );
 
           if (nextMeta !== emittedMeta.get(id)) {
             emittedMeta.set(id, nextMeta);

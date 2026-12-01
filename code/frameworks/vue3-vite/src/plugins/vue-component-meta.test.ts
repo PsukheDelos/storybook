@@ -6,13 +6,13 @@ import { createCheckerByJson, TypeMeta } from 'vue-component-meta';
 
 vi.mock('vue-component-meta', { spy: true });
 vi.mock('storybook/internal/common', { spy: true });
-vi.mock('vue-docgen-api', { spy: true });
 vi.mock('node:fs/promises', { spy: true });
 
 const mockChecker = {
   getExportNames: vi.fn(),
   getComponentMeta: vi.fn(),
   updateFile: vi.fn(),
+  getProgram: vi.fn(),
 };
 
 function makeComponentMeta() {
@@ -51,7 +51,10 @@ async function getTransformHandler() {
 function makeHotUpdateContext(file: string, importerIds: string[] = []) {
   const send = vi.fn();
   const modules = [
-    { id: file, importers: new Set(importerIds.map((id) => ({ id, importers: new Set() }))) },
+    {
+      id: file,
+      importers: new Set(importerIds.map((id) => ({ id, importers: new Set() }))),
+    },
   ];
 
   return {
@@ -83,7 +86,7 @@ describe('vue-component-meta plugin', () => {
     rejectedExportName = undefined;
 
     // Only mock what's actually called: createCheckerByJson, getProjectRoot, stat
-    // createChecker, readFile, parseMulti are never reached in these tests
+    // createChecker and readFile are never reached in these tests
     vi.mocked(createCheckerByJson).mockReturnValue(
       mockChecker as unknown as ReturnType<typeof createCheckerByJson>
     );
