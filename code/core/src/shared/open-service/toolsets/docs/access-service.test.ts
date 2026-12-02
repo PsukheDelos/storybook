@@ -519,13 +519,16 @@ describe('a story, read from the registered services', () => {
   });
 
   it('gives the data the same whether or not basic docgen was extracted first', async () => {
-    const { docs } = setup();
-    await docs.methods.showStory.handler({ storyId: primary.id }, markdownOnly);
+    // Each run starts from empty services, so only the earlier Markdown call differs between them.
+    const dataAfter = async (markdownCallFirst: boolean) => {
+      clearRegistry();
+      const { docs } = setup();
+      if (markdownCallFirst) {
+        await docs.methods.showStory.handler({ storyId: primary.id }, markdownOnly);
+      }
+      return (await docs.methods.showStory.handler({ storyId: primary.id }, ctx)).data;
+    };
 
-    const after = await docs.methods.showStory.handler({ storyId: primary.id }, ctx);
-    clearRegistry();
-    const fresh = await setup().docs.methods.showStory.handler({ storyId: primary.id }, ctx);
-
-    expect(after.data).toEqual(fresh.data);
+    expect(await dataAfter(true)).toEqual(await dataAfter(false));
   });
 });
